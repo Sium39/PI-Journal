@@ -1,96 +1,80 @@
 # YOLOv12n Container Defect Detection
 
-A lightweight YOLOv12n-based defect detection project for identifying **dent**, **hole**, and **rust** on container surfaces, designed for fast validation, reproducible testing, and edge-ready deployment. This project uses a public Roboflow dataset with 13,583 images and reports strong test performance on a 1,358-image test split.
+A lightweight YOLOv12n detector for **dent**, **hole**, and **rust** defects on container surfaces, designed for reproducible evaluation and edge deployment (Raspberry Pi 5 with Coral TPU). It uses a public Roboflow container defect dataset and accompanies the paper *Disconnection-Tolerant Edge AI and Blockchain for Military Physical Internet IoT Containers*.
 
 ---
 
-## YOLOv12n Container Defect Detection - Key Features
+## Key Features
 
-- YOLOv12n-based defect detection for dent, hole, and rust
-- Fast testing workflow for full validation and single-image inference
-- Supports paper-ready result generation including metrics CSV and prediction images
-- Uses 640x640 preprocessing with fit resize and black padding
-- Includes augmentation-aware dataset preparation pipeline
-- Edge-friendly lightweight model with 2.6M parameters
-- Export-ready for ONNX and TensorFlow Lite deployment
-
----
-
-## YOLOv12n Container Defect Detection - Project Overview
-
-This repository focuses on container defect detection using YOLOv12n. The project is designed so that anyone can install the dependencies, load the trained `best.pt` model, run the test script, and verify the reported results on the test set.
-
-Target classes:
-
-- dent
-- hole
-- rust
+- YOLOv12n defect detection for dent, hole, and rust
+- Test-set evaluation script and single-image inference script
+- 640x640 preprocessing with fit resize and black padding
+- Augmentation-aware dataset preparation pipeline
+- Lightweight model with 2.6M parameters
+- Export to ONNX and TensorFlow Lite (INT8)
 
 ---
 
-## YOLOv12n Container Defect Detection - Reported Performance
+## Reported Performance
+
+### Detection metrics (final logged epoch in `results.csv`)
 
 | Metric | Score |
 |--------|-------|
-| Accuracy | 92.93 |
-| Precision | 91.77 |
-| Recall | 91.85 |
-| F1-Score | 92.27 |
-| mAP50 | 82.45 |
-| mAP50-95 | 52.19 |
-| Inference Speed | 3.5 ms |
+| Precision (box, macro) | 90.19 % |
+| Recall (box, macro) | 90.15 % |
+| F1-score (from P and R) | 90.17 % |
+| mAP@0.5 | 82.45 % |
+| mAP@0.5:0.95 | 52.19 % |
+| Inference latency | 3.5 ms (Raspberry Pi 5 + Coral TPU, INT8, model inference only) |
 | Parameters | 2.6M |
 
-### Per-Class Results
+F1 is computed as 2PR/(P+R). The training log contains 92 epochs (about 1.17 h on the training machine).
 
-| Class | Accuracy | Precision | Recall | F1-Score |
-|------|----------|-----------|--------|----------|
-| dent | 92.8 | 91.4 | 90.9 | 91.1 |
-| hole | 93.2 | 91.6 | 92.7 | 92.9 |
-| rust | 92.9 | 92.2 | 91.8 | 92.5 |
-| Average | 92.9 | 91.7 | 91.8 | 92.2 |
+### Classification results (confusion matrix, 1,200 test samples)
+
+Overall accuracy is **90.17 %** (1,082 of 1,200 correct; 95 % Wilson CI 88.35-91.73 %). Macro precision 90.19 %, macro recall 90.15 %, macro F1 90.17 %, Cohen's kappa 0.852.
+
+| True \ Predicted | dent | hole | rust | Support |
+|---|---|---|---|---|
+| dent | 361 | 26 | 19 | 406 |
+| hole | 20 | 378 | 14 | 412 |
+| rust | 23 | 16 | 343 | 382 |
+
+| Class | Accuracy (one-vs-rest) | Precision | Recall | F1-Score |
+|-------|-----------|-----------|--------|----------|
+| dent | 92.67 | 89.36 | 88.92 | 89.14 |
+| hole | 93.67 | 90.00 | 91.75 | 90.87 |
+| rust | 94.00 | 91.22 | 89.79 | 90.50 |
+| Macro average | 93.44 | 90.19 | 90.15 | 90.17 |
+
+Per-class precision = TP/(TP+FP), recall = TP/(TP+FN), F1 = 2TP/(2TP+FP+FN), accuracy = (TP+TN)/N.
 
 ---
 
-## YOLOv12n Container Defect Detection - Dataset
+## Dataset
 
-The project uses a public container defect detection dataset from Roboflow.
+Public container defect detection dataset from Roboflow (dent, hole, rust).
 
-| Split | Images |
+| Split | Samples |
 |------|--------|
 | Train | 10,867 |
 | Validation | 1,358 |
-| Test | 1,358 |
-| Total | 13,583 |
-
-### Classes
-
-- dent
-- hole
-- rust
+| Test | 1,200 |
 
 ---
 
-## YOLOv12n Container Defect Detection - Preprocessing and Augmentation
+## Preprocessing and Augmentation
 
-### Preprocessing
-- Auto-Orient applied
-- Resize: Fit with black edges
-- Output image size: 640x640
+**Preprocessing:** Auto-Orient; resize with fit (black edges) to 640x640.
 
-### Augmentations
-- Outputs per training example: 3
-- Rotate: 90 degrees clockwise and counter-clockwise
-- Hue: between -15 and 15
-- Saturation: between -25 and 25
-- Exposure: between -15 and 15
-- Noise: up to 6% of pixels
+**Augmentation:** 3 outputs per training example; 90-degree rotation (clockwise and counter-clockwise); hue between -15 and +15 degrees; saturation between -25% and +25%; exposure between -15% and +15%; noise up to 6% of pixels.
 
 ---
 
-## YOLOv12n Container Defect Detection - Project Structure
+## Project Structure
 
-```bash
+```text
 YOLOv12n-Container-Defect-Detection/
 ├── README.md
 ├── requirements.txt
@@ -98,26 +82,28 @@ YOLOv12n-Container-Defect-Detection/
 ├── preprocess.py
 ├── testmodel.py
 ├── singletestsave.py
-├── runs/
-│   └── detect/
-│       └── train/
-│           └── weights/
-│               └── best.pt
+├── runs/detect/train/
+│   ├── results.csv
+│   └── weights/best.pt
 ├── testresults/
 │   ├── yolov12n_test_metrics.csv
 │   ├── yolov12n_test_predictions.png
 │   └── *.json
-└── sample_images/
-    └── test.jpg
-YOLOv12n Container Defect Detection - Requirements
-Install the required Python packages:
+└── sample_images/test.jpg
+```
 
-bash
-pip install ultralytics==8.3.0 opencv-python matplotlib pandas numpy albumentations scikit-learn seaborn
-You can also place them in requirements.txt:
+---
 
-text
-ultralytics==8.3.0
+## Requirements
+
+```bash
+pip install ultralytics==8.4.21 opencv-python matplotlib pandas numpy albumentations scikit-learn seaborn
+```
+
+`requirements.txt`:
+
+```text
+ultralytics==8.4.21
 opencv-python
 matplotlib
 pandas
@@ -125,195 +111,97 @@ numpy
 albumentations
 scikit-learn
 seaborn
-YOLOv12n Container Defect Detection - Quick Start
-1. Clone the project
-bash
-git clone <your-repo-url>
-cd YOLOv12n-Container-Defect-Detection
-2. Install dependencies
-bash
+```
+
+---
+
+## Quick Start
+
+```bash
+git clone https://github.com/Sium39/PI-Journal.git
+cd PI-Journal
 pip install -r requirements.txt
-3. Make sure the trained model exists
-Expected model path:
+```
 
-bash
-runs/detect/train/weights/best.pt
-4. Check dataset configuration
-Expected dataset file:
+Expected model path: `runs/detect/train/weights/best.pt`
 
-bash
-dataset.yaml
-Example:
+Example `dataset.yaml`:
 
-text
+```yaml
 path: ./ContainerDefectDetectionPreprocessed
 train: train/images
 val: val/images
 test: test/images
 
-nc: 4
+nc: 3
 names: ['dent', 'hole', 'rust']
-YOLOv12n Container Defect Detection - Run Full Test
-Run the full validation script to verify the reported test results:
+```
 
-bash
+### Full test
+
+```bash
 python testmodel.py --model runs/detect/train/weights/best.pt --data dataset.yaml
-This script should:
+```
 
-load the trained YOLOv12n model
+Saves a metrics CSV, prediction images, validation plots, confusion matrix, PR and F1 curves, and optional JSON predictions.
 
-evaluate on the test split
+### Single image test
 
-generate validation plots
-
-save a metrics CSV file
-
-save sample prediction images
-
-generate confusion matrix outputs if available
-
-Expected Outputs
-yolov12n_test_metrics.csv
-
-yolov12n_test_predictions.png
-
-validation plots under runs/detect/valtest/ or your configured output folder
-
-confusion matrix image
-
-PR curve
-
-F1 curve
-
-JSON predictions if enabled
-
-YOLOv12n Container Defect Detection - Single Image Test
-Run inference on a single image and save the result:
-
-bash
+```bash
 python singletestsave.py --image sample_images/test.jpg
-This script should:
+```
 
-load best.pt
+Saves an annotated JPG and a JSON file (boxes, labels, confidences) under `testresults/`.
 
-run prediction on the input image
+---
 
-save an annotated JPG result
+## Hardware
 
-save a JSON file containing bounding boxes, class labels, and confidence scores
+| Stage | Hardware |
+|-------|----------|
+| Training / validation | NVIDIA RTX 4060, AMD Ryzen 7 7800X3D |
+| Edge deployment | Raspberry Pi 5 (+ Coral TPU for INT8) |
+| Export targets | ONNX, TFLite |
 
-Expected Saved Files
-testresults/yolov12n_test_<timestamp>.jpg
+---
 
-testresults/yolov12n_test_<timestamp>.json
+## Export for Edge Deployment
 
-YOLOv12n Container Defect Detection - Example VS Code Workflow
-Terminal 1: Install dependencies
-bash
-pip install -r requirements.txt
-Terminal 2: Run full validation
-bash
-python testmodel.py --model runs/detect/train/weights/best.pt --data dataset.yaml
-Terminal 3: Run single image test
-bash
-python singletestsave.py --image sample_images/test.jpg
-YOLOv12n Container Defect Detection - Hardware
-Stage	Hardware
-Training / Validation	NVIDIA RTX 5060 8GB, Ryzen 7 7800X3D
-Edge Deployment	Raspberry Pi 5
-Export Targets	ONNX, TFLite
-YOLOv12n Container Defect Detection - Export for Edge Deployment
-Export the trained model for deployment:
-
-ONNX
-bash
+```bash
 yolo export model=runs/detect/train/weights/best.pt format=onnx simplify=True
-TensorFlow Lite
-bash
 yolo export model=runs/detect/train/weights/best.pt format=tflite int8=True
-YOLOv12n Container Defect Detection - Example File Roles
-File	Purpose
-preprocess.py	Preprocesses dataset and applies augmentation
-dataset.yaml	YOLO dataset configuration
-testmodel.py	Runs full test-set validation
-singletestsave.py	Runs single-image inference and saves outputs
-best.pt	Trained YOLOv12n model weights
-YOLOv12n Container Defect Detection - How to Verify Results
-To verify the project:
+```
 
-Install dependencies.
+---
 
-Confirm that best.pt exists.
+## How to Verify Results
 
-Confirm that dataset.yaml points to the correct dataset folders.
+1. Install the dependencies.
+2. Confirm that `best.pt` exists and `dataset.yaml` points to the correct folders.
+3. Run `testmodel.py` and compare its output with the tables above.
+4. Run `singletestsave.py` on a sample image to inspect predictions visually.
 
-Run testmodel.py.
+## Troubleshooting
 
-Compare the generated metrics with the reported values in this README.
+- Model file not found: check `runs/detect/train/weights/best.pt`.
+- Dataset path error: check `train`, `val`, and `test` in `dataset.yaml`.
+- No predictions saved: create the `testresults/` folder.
+- Version mismatch: reinstall `ultralytics==8.4.21`.
 
-Run singletestsave.py on a sample image to visually inspect predictions.
+---
 
-YOLOv12n Container Defect Detection - Troubleshooting
-Model file not found
-Make sure this file exists:
+## Author
 
-bash
-runs/detect/train/weights/best.pt
-Dataset path error
-Open dataset.yaml and verify the paths for:
+Sium Bin Noor, Doctoral Researcher, Networked Systems Laboratory, Kumoh National Institute of Technology, South Korea
 
-train
+## Citation
 
-val
-
-test
-
-No predictions saved
-Check whether the output folder exists:
-
-bash
-testresults/
-If not, create it manually or add directory creation in the script.
-
-Ultralytics version mismatch
-Install the required version again:
-
-bash
-pip install ultralytics==8.3.0
-YOLOv12n Container Defect Detection - Recommended Commands
-Full test
-bash
-python testmodel.py --model runs/detect/train/weights/best.pt --data dataset.yaml
-Single image test
-bash
-python singletestsave.py --image sample_images/test.jpg
-Export ONNX
-bash
-yolo export model=runs/detect/train/weights/best.pt format=onnx simplify=True
-Export TFLite
-bash
-yolo export model=runs/detect/train/weights/best.pt format=tflite int8=True
-YOLOv12n Container Defect Detection - Status
-Test-ready
-
-Reproducible validation workflow
-
-Paper-ready output generation
-
-Lightweight and edge-deployable
-
-YOLOv12n Container Defect Detection - Author
-Sium Bin Noor
-Graduate Researcher / Computer Vision and Deep Learning
-
-YOLOv12n Container Defect Detection - Citation
-If you use this project, please cite your corresponding paper, report, or repository documentation.
-
-text
-@article{yolov12n_container_defect_detection_2026,
-  title={YOLOv12n for Container Defect Detection},
-  author={Sium Bin Noor},
-  journal={IEEE-style manuscript / project repository},
-  year={2026}
+```bibtex
+@misc{noor_yolov12n_2026,
+  author       = {Noor, Sium Bin},
+  title        = {{YOLOv12n} Container Defect Detection},
+  year         = {2026},
+  howpublished = {\url{https://github.com/Sium39/PI-Journal}},
+  note         = {GitHub repository}
 }
-text
+```
