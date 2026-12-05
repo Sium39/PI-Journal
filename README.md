@@ -17,8 +17,6 @@ A lightweight YOLOv12n detector for **dent**, **hole**, and **rust** defects on 
 
 ## Reported Performance
 
-### Detection metrics (final logged epoch in `results.csv`)
-
 | Metric | Score |
 |--------|-------|
 | Precision (box, macro) | 90.19 % |
@@ -192,7 +190,9 @@ yolo export model=runs/detect/train/weights/best.pt format=tflite int8=True
 
 ## Author
 
-Sium Bin Noor, Doctoral Researcher, Networked Systems Laboratory, Kumoh National Institute of Technology, South Korea
+Sium Bin Noor
+Doctoral Researcher, Networked Systems Laboratory
+Kumoh National Institute of Technology, South Korea
 
 ## Citation
 
